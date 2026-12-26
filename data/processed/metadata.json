@@ -1,0 +1,66 @@
+{
+  "fonte_oficial": "Caixa Econômica Federal (Loterias CAIXA)",
+  "url_base_descoberta": "https://servicebus3.caixa.gov.br/portaldeloterias",
+  "url_descoberta_dinamicamente": true,
+  "atualizado_em_utc": "2026-12-22T15:32:14Z",
+  "total_concursos": 3099,
+  "primeiro_concurso": 1,
+  "data_primeiro_concurso": "1996-03-11",
+  "ultimo_concurso": 3099,
+  "data_ultimo_concurso": "2026-12-15",
+  "concursos_incrementais_api": 0,
+  "total_edicoes_virada": 17,
+  "total_registros_uf": 931,
+  "ano_inicio_arrecadacao_oficial": 1998,
+  "proximo_concurso": 3100,
+  "data_proximo_concurso": "01/01/2027",
+  "estimativa_proximo_premio": 1000000000.0,
+  "acumulado_mega_virada": 198928671.22,
+  "avisos": [],
+  "quality_report": {
+    "aprovado": true,
+    "total_linhas": 3099,
+    "verificacoes": [
+      {
+        "regra": "colunas_obrigatorias",
+        "aprovado": true,
+        "detalhe": "Todas as colunas presentes."
+      },
+      {
+        "regra": "volume_minimo",
+        "aprovado": true,
+        "detalhe": "3099 concurso(s) encontrado(s) (mínimo exigido: 1000)."
+      },
+      {
+        "regra": "concurso_unico_e_valido",
+        "aprovado": true,
+        "detalhe": "nulos=0, duplicados=0, menores_que_1=0"
+      },
+      {
+        "regra": "sequencia_concursos_contigua",
+        "aprovado": true,
+        "detalhe": "Sequência completa de 1 até 3099."
+      },
+      {
+        "regra": "datas_validas",
+        "aprovado": true,
+        "detalhe": "Todas as datas entre 1996-03-11 e 2026-12-23."
+      },
+      {
+        "regra": "dezenas_unicas_ordenadas_1_a_60",
+        "aprovado": true,
+        "detalhe": "nulas=0, fora_1_60=0, duplicadas_ou_desordenadas=0"
+      },
+      {
+        "regra": "metricas_financeiras_nao_negativas",
+        "aprovado": true,
+        "detalhe": "Nenhum valor negativo detectado."
+      },
+      {
+        "regra": "consistencia_mega_virada",
+        "aprovado": true,
+        "detalhe": "17 edições marcadas; anteriores_a_2009=0 | Concurso 2955 (01/01/2026) classificado como edição 2025."
+      }
+    ]
+  }
+}
