@@ -53,6 +53,8 @@ COR_SECUNDARIA = "#0F766E"
 COR_DESTAQUE = "#D97706"
 COR_ALERTA = "#B91C1C"
 COR_NEUTRA = "#64748B"
+COR_TEXTO_GRAFICO = "#6E7F96"
+COR_GRADE_GRAFICO = "rgba(148, 163, 184, 0.28)"
 
 
 st.set_page_config(
@@ -498,6 +500,53 @@ def renderizar_top_bolinhas(
     )
 
 
+def _aplicar_estilo_grafico(fig: go.Figure) -> go.Figure:
+    """Padroniza contraste dos gráficos Plotly para leitura em modo claro e modo escuro móvel.
+
+    Navegadores móveis com modo escuro forçado invertem o fundo HTML mas não recoloram
+    textos internos de SVGs. Usar cinza-ardósia equilibrado (#6E7F96), texto branco dentro
+    das barras coloridas e fundo transparente garante legibilidade nos dois modos.
+    """
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=COR_TEXTO_GRAFICO, size=12),
+        legend=dict(font=dict(color=COR_TEXTO_GRAFICO)),
+        hoverlabel=dict(
+            bgcolor="#0F172A",
+            bordercolor="#334155",
+            font=dict(color="#F8FAFC"),
+        ),
+    )
+    fig.update_xaxes(
+        automargin=True,
+        tickfont=dict(color=COR_TEXTO_GRAFICO),
+        title_font=dict(color=COR_TEXTO_GRAFICO),
+        title_standoff=10,
+        gridcolor=COR_GRADE_GRAFICO,
+        zerolinecolor="rgba(148, 163, 184, 0.45)",
+    )
+    fig.update_yaxes(
+        automargin=True,
+        tickfont=dict(color=COR_TEXTO_GRAFICO),
+        title_font=dict(color=COR_TEXTO_GRAFICO),
+        title_standoff=10,
+        gridcolor=COR_GRADE_GRAFICO,
+        zerolinecolor="rgba(148, 163, 184, 0.45)",
+    )
+    for trace in fig.data:
+        if getattr(trace, "type", None) == "bar":
+            trace.update(
+                insidetextfont=dict(color="#FFFFFF"),
+                outsidetextfont=dict(color=COR_TEXTO_GRAFICO),
+            )
+    if fig.layout.annotations:
+        for ann in fig.layout.annotations:
+            if not (ann.font and ann.font.color):
+                ann.font = dict(color=COR_TEXTO_GRAFICO, size=12)
+    return fig
+
+
 def main() -> None:
     df_completo, df_uf, metadata = carregar_dados()
     manual = carregar_manual_tecnico()
@@ -816,6 +865,7 @@ def main() -> None:
                 line_color=COR_DESTAQUE,
                 annotation_text=f"Média esperada ({esperado:.1f})",
                 annotation_position="top right",
+                annotation_font_color=COR_DESTAQUE,
             )
             fig_freq.update_layout(
                 xaxis_title="Dezena (01 a 60)",
@@ -824,7 +874,7 @@ def main() -> None:
                 height=390,
                 margin=dict(l=10, r=10, t=30, b=10),
             )
-            st.plotly_chart(fig_freq, use_container_width=True)
+            st.plotly_chart(_aplicar_estilo_grafico(fig_freq), use_container_width=True, theme=None)
 
             col_top, col_atraso = st.columns(2)
             with col_top:
@@ -841,7 +891,7 @@ def main() -> None:
                     labels={"frequencia": "Aparições", "dezena_fmt": "Dezena"},
                 )
                 fig_top.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10))
-                st.plotly_chart(fig_top, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_top), use_container_width=True, theme=None)
 
             with col_atraso:
                 st.subheader("Top 10 dezenas há mais tempo sem sair")
@@ -858,7 +908,7 @@ def main() -> None:
                     hover_data={"ultimo_concurso": True, "ultima_data": True},
                 )
                 fig_atr.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10))
-                st.plotly_chart(fig_atr, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_atr), use_container_width=True, theme=None)
 
             with st.expander("Ver tabela completa das 60 dezenas"):
                 tabela = df_freq[
@@ -1007,6 +1057,7 @@ def main() -> None:
             max_virada = int(df_virada["ano_edicao_virada"].max())
             col_v1, col_v2 = st.columns(2)
             with col_v1:
+                st.markdown("##### Arrecadação total por edição")
                 st.caption(
                     f"Total arrecadado em apostas por edição da Mega da Virada ({min_virada} a {max_virada}, valores nominais)."
                 )
@@ -1014,7 +1065,6 @@ def main() -> None:
                     df_virada,
                     x="ano_edicao_virada",
                     y="arrecadacao_total",
-                    title="Arrecadação total por edição",
                     color_discrete_sequence=[COR_PRIMARIA],
                     labels={
                         "ano_edicao_virada": "Edição",
@@ -1023,12 +1073,13 @@ def main() -> None:
                 )
                 fig_v_arrec.update_layout(
                     height=340,
-                    margin=dict(l=10, r=10, t=40, b=10),
+                    margin=dict(l=10, r=10, t=12, b=10),
                     xaxis=dict(range=[min_virada - 0.6, max_virada + 0.6], dtick=2),
                 )
-                st.plotly_chart(fig_v_arrec, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_v_arrec), use_container_width=True, theme=None)
 
             with col_v2:
+                st.markdown("##### Prêmio total distribuído na Sena por edição")
                 st.caption(
                     f"Valor total dividido entre os ganhadores da Sena em cada edição ({min_virada} a {max_virada})."
                 )
@@ -1037,7 +1088,6 @@ def main() -> None:
                     x="ano_edicao_virada",
                     y="premio_total_sena",
                     markers=True,
-                    title="Prêmio total distribuído na Sena por edição",
                     color_discrete_sequence=[COR_DESTAQUE],
                     labels={
                         "ano_edicao_virada": "Edição",
@@ -1046,10 +1096,10 @@ def main() -> None:
                 )
                 fig_v_prem.update_layout(
                     height=340,
-                    margin=dict(l=10, r=10, t=40, b=10),
+                    margin=dict(l=10, r=10, t=12, b=10),
                     xaxis=dict(range=[min_virada - 0.3, max_virada + 0.3], dtick=2),
                 )
-                st.plotly_chart(fig_v_prem, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_v_prem), use_container_width=True, theme=None)
 
             st.caption(
                 "Nota de qualidade de dados: na planilha oficial da Caixa, a edição 2025 "
@@ -1096,6 +1146,7 @@ def main() -> None:
 
             col_s1, col_s2 = st.columns(2)
             with col_s1:
+                st.markdown("##### Arrecadação anual (série contínua)")
                 st.caption(
                     f"Total arrecadado em apostas por ano de competência ({min_ano_arr} a {max_ano_arr}, valores nominais)."
                 )
@@ -1103,18 +1154,18 @@ def main() -> None:
                     df_anual_serie,
                     x="ano",
                     y="arrecadacao_total",
-                    title="Arrecadação anual (série contínua)",
                     color_discrete_sequence=[COR_SECUNDARIA],
                     labels={"ano": "Ano de competência", "arrecadacao_total": "Arrecadação anual (R$)"},
                 )
                 fig_anual.update_layout(
                     height=340,
-                    margin=dict(l=10, r=10, t=40, b=10),
+                    margin=dict(l=10, r=10, t=12, b=10),
                     xaxis=dict(range=[min_ano_arr - 0.6, max_ano_arr + 0.6], dtick=passo_ano),
                 )
-                st.plotly_chart(fig_anual, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_anual), use_container_width=True, theme=None)
 
             with col_s2:
+                st.markdown("##### Prêmio total distribuído na Sena por ano")
                 st.caption(
                     f"Soma dos prêmios pagos na faixa principal de 6 acertos em cada ano ({min_ano_arr} a {max_ano_arr})."
                 )
@@ -1123,16 +1174,15 @@ def main() -> None:
                     x="ano",
                     y="premio_total_sena",
                     markers=True,
-                    title="Prêmio total distribuído na Sena por ano",
                     color_discrete_sequence=[COR_DESTAQUE],
                     labels={"ano": "Ano de competência", "premio_total_sena": "Prêmio total Sena (R$)"},
                 )
                 fig_anual_prem.update_layout(
                     height=340,
-                    margin=dict(l=10, r=10, t=40, b=10),
+                    margin=dict(l=10, r=10, t=12, b=10),
                     xaxis=dict(range=[min_ano_arr - 0.3, max_ano_arr + 0.3], dtick=passo_ano),
                 )
-                st.plotly_chart(fig_anual_prem, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_anual_prem), use_container_width=True, theme=None)
 
             st.caption(
                 "Nota de competência e fonte: a Mega da Virada 2025 (concurso 2955, registrado em 01/01/2026) está "
@@ -1168,7 +1218,7 @@ def main() -> None:
                     hover_data={"percentual": True},
                 )
                 fig_est.update_layout(height=400, margin=dict(l=10, r=10, t=10, b=10))
-                st.plotly_chart(fig_est, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_est), use_container_width=True, theme=None)
 
         with col_canal:
             st.markdown("##### Aposta física vs. Canal Eletrônico")
@@ -1206,7 +1256,7 @@ def main() -> None:
                     margin=dict(l=10, r=20, t=10, b=10),
                     xaxis=dict(range=[0, max_x * 1.28]),
                 )
-                st.plotly_chart(fig_canal, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_canal), use_container_width=True, theme=None)
                 if info_canal["ano_inicio_eletronico"]:
                     st.caption(
                         f"O registro de **Canal Eletrônico** aparece nos dados de ganhadores da Sena a partir de "
@@ -1357,6 +1407,7 @@ def main() -> None:
 
         col_scat, col_guia = st.columns([2, 1])
         with col_scat:
+            st.markdown(f"##### Passado vs. futuro das 60 dezenas (corte {rotulo_corte.split()[0]})")
             fig_oos = px.scatter(
                 df_oos,
                 x="freq_primeira_metade",
@@ -1367,7 +1418,6 @@ def main() -> None:
                     "freq_primeira_metade": f"Aparições ({res_oos['inicio_primeira']} a {res_oos['fim_primeira']})",
                     "freq_segunda_metade": f"Aparições ({res_oos['inicio_segunda']} a {res_oos['fim_segunda']})",
                 },
-                title=f"Passado vs. futuro das 60 dezenas (corte {rotulo_corte.split()[0]})",
             )
             fig_oos.update_traces(marker=dict(size=10, opacity=0.85))
             min_axis = int(min(df_oos["freq_primeira_metade"].min(), df_oos["freq_segunda_metade"].min())) - 5
@@ -1380,8 +1430,8 @@ def main() -> None:
                 y1=max_axis,
                 line=dict(color=COR_DESTAQUE, dash="dash", width=2),
             )
-            fig_oos.update_layout(height=360, margin=dict(l=10, r=10, t=40, b=10))
-            st.plotly_chart(fig_oos, use_container_width=True)
+            fig_oos.update_layout(height=360, margin=dict(l=10, r=10, t=12, b=10))
+            st.plotly_chart(_aplicar_estilo_grafico(fig_oos), use_container_width=True, theme=None)
 
         with col_guia:
             st.markdown(
@@ -1410,7 +1460,7 @@ def main() -> None:
                 go.Bar(
                     x=df_wf["estrategia"],
                     y=df_wf["media_acertos"],
-                    error_y=dict(type="data", array=df_wf["ic95_margem"], visible=True, color="#334155"),
+                    error_y=dict(type="data", array=df_wf["ic95_margem"], visible=True, color="#94A3B8"),
                     marker_color=[COR_PRIMARIA, COR_SECUNDARIA, "#94A3B8"],
                     text=[f"{v:.4f}" for v in df_wf["media_acertos"]],
                     textposition="inside",
@@ -1424,13 +1474,14 @@ def main() -> None:
                 line_color=COR_DESTAQUE,
                 annotation_text=f"Aleatório teórico ({meta_wf['esperado_teorico']:.4f})",
                 annotation_position="top right",
+                annotation_font_color=COR_DESTAQUE,
             )
             fig_wf.update_layout(
                 yaxis=dict(title="Média de acertos / concurso", range=[0.48, 0.72]),
                 height=315,
                 margin=dict(l=10, r=10, t=25, b=10),
             )
-            st.plotly_chart(fig_wf, use_container_width=True)
+            st.plotly_chart(_aplicar_estilo_grafico(fig_wf), use_container_width=True, theme=None)
 
         with col_wf_t:
             tab_wf = df_wf[["estrategia", "media_acertos", "p_valor", "premios_4_ou_mais"]].rename(
@@ -1477,6 +1528,7 @@ def main() -> None:
                 line_color=COR_ALERTA,
                 annotation_text="Corte alfa = 0,05",
                 annotation_position="top right",
+                annotation_font_color="#EF4444",
             )
             fig_blocos.update_traces(texttemplate="%{text:.2f}", textposition="outside")
             fig_blocos.update_layout(
@@ -1484,7 +1536,7 @@ def main() -> None:
                 height=305,
                 margin=dict(l=10, r=10, t=20, b=10),
             )
-            st.plotly_chart(fig_blocos, use_container_width=True)
+            st.plotly_chart(_aplicar_estilo_grafico(fig_blocos), use_container_width=True, theme=None)
 
         with col_bl_t:
             df_blocos_compacto = df_blocos.copy()
@@ -1543,7 +1595,7 @@ def main() -> None:
                     height=350,
                     margin=dict(l=10, r=10, t=30, b=10),
                 )
-                st.plotly_chart(fig_pi, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_pi), use_container_width=True, theme=None)
 
             with col_soma:
                 st.markdown("##### Distribuição da soma das 6 dezenas")
@@ -1564,13 +1616,14 @@ def main() -> None:
                     line_color=COR_DESTAQUE,
                     annotation_text=f"Média teórica ({SOMA_MEDIA_TEORICA:.0f})",
                     annotation_position="top left",
+                    annotation_font_color=COR_DESTAQUE,
                 )
                 fig_soma.update_layout(
                     yaxis_title="Quantidade de concursos",
                     height=350,
                     margin=dict(l=10, r=10, t=30, b=10),
                 )
-                st.plotly_chart(fig_soma, use_container_width=True)
+                st.plotly_chart(_aplicar_estilo_grafico(fig_soma), use_container_width=True, theme=None)
                 st.caption(
                     f"Soma observada no recorte: média **{est_soma['media_observada']:.1f}**, "
                     f"mediana **{est_soma['mediana']:.0f}**, desvio padrão **{est_soma['desvio_padrao']:.1f}**."
