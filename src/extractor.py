@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -89,6 +90,17 @@ def criar_sessao_http() -> requests.Session:
     return session
 
 
+def _url_pertence_caixa(url: str) -> bool:
+    """Valida que a URL usa HTTPS e pertence estritamente ao domínio oficial caixa.gov.br."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    return host == "caixa.gov.br" or host.endswith(".caixa.gov.br")
+
+
 def descobrir_url_base_caixa(
     session: requests.Session,
     timeout: int = 15,
@@ -105,9 +117,15 @@ def descobrir_url_base_caixa(
         conteudo = response.content.decode("utf-8-sig", errors="replace")
         dados = json.loads(conteudo)
         url_base = str(dados.get("urlapiloterias", "")).strip().rstrip("/")
-        if url_base.startswith("https://"):
+        if _url_pertence_caixa(url_base):
             logger.info("URL base oficial descoberta via params.txt: %s", url_base)
             return url_base, True
+        logger.warning(
+            "URL retornada por params.txt rejeitada por não pertencer a caixa.gov.br: %s. "
+            "Usando fallback seguro: %s",
+            url_base,
+            CAIXA_DEFAULT_API_BASE,
+        )
     except (requests.RequestException, ValueError, KeyError) as exc:
         logger.warning(
             "Falha ao ler params.txt da Caixa (%s). Usando fallback: %s",

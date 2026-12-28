@@ -48,7 +48,7 @@ Durante a auditoria dos dados oficiais da Caixa em dezembro de 2026, surgiram se
 3. **Regra real da Mega da Virada (concurso `2955`):** filtrar apenas por `31/12` geraria dois erros silenciosos: incluir sorteios regulares de `31/12` entre 1998 e 2008 (antes da criação da Mega da Virada em 2009) e excluir a **edição 2025 (concurso 2955)**, que consta na base oficial da Caixa com data `01/01/2026`. O pipeline combina data e `indicadorConcursoEspecial == 2`, preservando também a coluna `ano_edicao_virada`.
 4. **Significância acumulada não é previsão (e Walk-Forward decisivo):** no Teste Qui-Quadrado sobre os 3.099 concursos, o p-valor clássico deu `0,0132` (`0,0028` corrigido sem reposição, fator 59/54). Como cortes fixos isolados podem oscilar (`50/50`: Spearman `+0,019`; `80/20`: `+0,310` puxado por apenas duas bolas extremas, `10` e `26`), o app inclui seletor de cortes e a **simulação Walk-Forward** passo a passo em `2.999` sorteios: apostar sempre nas Top 6 mais frequentes teve média de `0,6029` acertos/concurso contra `0,6000` aleatório (`p = 0,8232`, `0` prêmios de 4+ acertos).
 5. **Série contínua de arrecadação (`2009+`):** antes de 2009 existem apenas 4 registros isolados de arrecadação na planilha oficial (`2` em `1998`, `1` em `2007` e `1` de `R$ 0,01` em `2008`). O gráfico anual recorta o eixo exatamente onde há série contínua (`2009` até o ano mais recente), e separa o ranking estadual (27 UFs) do comparativo Aposta Física vs. Canal Eletrônico.
-6. **Geo-bloqueio da Caixa em datacenters estrangeiros (`HTTP 403`):** os runners hospedados do GitHub Actions operam em datacenters nos EUA (Azure), onde o firewall da Caixa retorna `403 Forbidden` para `params.txt` e para o download da planilha. Em vez de recorrer a espelhos de terceiros sem garantia, a coleta permanece 100% direta na fonte oficial via script agendado em IP nacional (`scripts/sync_caixa.ps1`), enquanto o GitHub Actions atua como CI contínuo de testes e contrato de qualidade (`.github/workflows/ci.yml`).
+6. **Geo-bloqueio da Caixa em datacenters estrangeiros (`HTTP 403`):** os runners hospedados do GitHub Actions operam em datacenters nos EUA (Azure), onde o firewall da Caixa retorna `403 Forbidden` para `params.txt` e para o download da planilha. Em vez de recorrer a espelhos de terceiros sem garantia, a coleta permanece 100% direta na fonte oficial via rotina agendada localmente em IP nacional (mantida fora do repositório público por segurança), enquanto o GitHub Actions atua como CI contínuo de testes e contrato de qualidade (`.github/workflows/ci.yml`).
 
 ---
 
@@ -74,7 +74,6 @@ mega-sena-analytics/
 ├── app.py                              # Interface web Streamlit + Plotly (7 abas + modal)
 ├── assets/                             # Prints reais e demo.gif para o README
 ├── MANUAL_TECNICO.md                   # Guia de uso, dicionário de campos e glossário para leigos
-├── scripts/sync_caixa.ps1              # Sincronização oficial agendada (IP nacional)
 ├── data/
 │   ├── raw/                            # Planilha bruta local (ignorada no Git)
 │   └── processed/                      # Base validada em Parquet e metadata.json
